@@ -40,6 +40,28 @@ This demonstration tests the protocol, failure handling and replan lifecycle, **
 
 ## 3. Connect a real model (optional)
 
+### Run with Ollama locally (free inference, no API key)
+
+1. Install [Ollama for Windows](https://ollama.com/download/windows), then open a new PowerShell window.
+2. Download a local model: `ollama pull qwen2.5:3b` (approximately 1.9 GB; a larger model may plan more reliably if your hardware supports it).
+3. In your Relay repository folder, stop any existing Relay server and run `.\start-ollama.bat`. It checks for the local Ollama service and installed model, sets the local endpoint and clears any inherited model API key.
+4. Open http://127.0.0.1:8000 and select **Model · Ollama local - qwen2.5:3b**. Try `Calculate 12 times 8 and prepare a Markdown report with the result.`
+
+Alternatively, configure the model manually (also useful for the live evaluation):
+
+```powershell
+$env:RELAY_MODEL_URL = "http://127.0.0.1:11434/v1/chat/completions"
+$env:RELAY_MODEL_NAME = "qwen2.5:3b"
+$env:RELAY_MODEL_LABEL = "Ollama local - qwen2.5:3b"
+$env:RELAY_MODEL_TIMEOUT = "120"
+Remove-Item Env:RELAY_MODEL_KEY -ErrorAction SilentlyContinue
+python -m relay.server
+```
+
+For another installed local model, pass its tag to the launcher, e.g. `.\start-ollama.bat qwen2.5:7b`. You can run `python evaluate_live.py` in a shell configured with the variables above to record real-model results. Model timeout is bounded to 5–180 seconds (25 seconds by default). Inference runs on your computer; the hosted browser demo remains fixture-backed. Actual Ollama inference and Windows launcher execution have not been verified in the build environment. A small model may return invalid plans; Relay rejects those instead of pretending execution succeeded.
+
+
+
 Use a trusted model provider or local model server that implements chat-completions-style JSON requests and supports `response_format: {"type":"json_object"}`. No provider account or credential is included. The model endpoint receives the user's goal and the tool schema; recovery requests include bounded execution evidence. External page/API/report contents are retained locally and referenced by ID rather than automatically forwarded.
 
 From the project folder in PowerShell, set the endpoint and name (replace placeholders):
@@ -136,7 +158,7 @@ python -m unittest discover -s tests -v
 python evaluate.py
 ```
 
-Build-time observed result: **20/20 automated tests and 8/8 offline functional evaluations passed.** The suite covers real local HTTP model protocol exchange with a scripted response, actual concurrent execution via a three-worker barrier, validated recovery, rejection, dependency and retry logic, persistence, bounded research checks and API integration. The standalone recovery demo was also exercised via actual local HTTP through plan, failure, replan, approval and download. See `examples/sample-recovery-run.json` and the report.
+Build-time observed result: **21/21 automated tests and 8/8 offline functional evaluations passed.** The suite covers real local HTTP model protocol exchange with a scripted response, actual concurrent execution via a three-worker barrier, validated recovery, rejection, dependency and retry logic, persistence, bounded research checks and API integration. The standalone recovery demo was also exercised via actual local HTTP through plan, failure, replan, approval and download. See `examples/sample-recovery-run.json` and the report.
 
 Results are not production benchmarks or live-model quality claims. JavaScript syntax and DOM IDs were checked. A browser smoke script is included but a real Chromium binary was not available to execute the UI or browser research adapter here. The separate hosted browser demo was exercised; the Python-backed v2 UI has not been browser-smoke-tested in this build environment.
 

@@ -11,6 +11,12 @@ class V2Tests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.engine=Engine(Path(self.tmp.name)/"test.db",retry_delay=.01)
     def tearDown(self):self.engine.close();self.tmp.cleanup()
+    def test_model_timeout_is_bounded(self):
+        with patch.dict(os.environ,{"RELAY_MODEL_TIMEOUT":"120"}):
+            self.assertEqual(planner.model_timeout(),120)
+        for invalid in ("0","181","unbounded"):
+            with patch.dict(os.environ,{"RELAY_MODEL_TIMEOUT":invalid}):
+                with self.assertRaises(ValueError):planner.model_timeout()
     def test_parallelism_is_real(self):
         barrier=threading.Barrier(3,timeout=2)
         original=tools.execute

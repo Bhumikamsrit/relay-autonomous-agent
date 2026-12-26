@@ -70,6 +70,16 @@ def check(plan, prior=(), reserved=()):
         seen.add(s["id"])
     return plan
 
+def model_timeout():
+    """Bound operator-configured model latency (seconds)."""
+    try:
+        value=int(os.getenv("RELAY_MODEL_TIMEOUT","25"))
+    except ValueError:
+        raise ValueError("RELAY_MODEL_TIMEOUT must be an integer from 5 to 180")
+    if not 5<=value<=180:
+        raise ValueError("RELAY_MODEL_TIMEOUT must be an integer from 5 to 180")
+    return value
+
 def plan(goal, mode, context=None, prior=(), reserved=()):
     if mode=="offline": return check(offline(goal))
     if mode!="model": raise ValueError("Unknown planner mode")
@@ -99,7 +109,7 @@ def plan(goal, mode, context=None, prior=(), reserved=()):
     req=urllib.request.Request(url,data=json.dumps(body).encode(),headers=headers)
     try:
         opener=urllib.request.build_opener(NoRedirect(),urllib.request.ProxyHandler({}))
-        with opener.open(req,timeout=25) as r:
+        with opener.open(req,timeout=model_timeout()) as r:
             raw=r.read(200001)
             if len(raw)>200000:raise ValueError("Model response too large")
             payload=json.loads(raw)

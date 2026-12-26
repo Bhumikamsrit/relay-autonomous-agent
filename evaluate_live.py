@@ -2,9 +2,10 @@
 import json, os, tempfile, time
 from pathlib import Path
 from relay.engine import Engine
+from relay.planner import model_timeout
 
 def settle(e,id):
-    deadline=time.monotonic()+120
+    deadline=time.monotonic()+max(120,2*model_timeout()+30)
     while time.monotonic()<deadline:
         r=e.get(id)
         if r["status"] not in ("planning","running","replanning"):return r
