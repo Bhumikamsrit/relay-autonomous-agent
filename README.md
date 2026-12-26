@@ -80,7 +80,7 @@ Select **Model · configured model** in the dashboard. Try:
 - "Count and group support tickets by category, calculate their mean handling time, retrieve support runbooks, and prepare a Markdown report."
 - "Calculate 12 times 8 and 19 plus 23, then generate a report with both values."
 
-The adapter sends actual HTTP requests with redirect following disabled. It validates model output before execution; only known tools and prior-step references are allowed. One replacement plan is permitted after failure, and a replacement cannot reuse prior IDs or reference unsuccessful outputs. Replanning doesn't guarantee semantic goal fulfillment; inspect the resulting plan and evidence. The configured model is not given credentials or direct tool access.
+The adapter sends actual HTTP requests with redirect following disabled. It validates model output before execution, including nested report section shapes and literal dataset/calculator arguments; unavailable network tools are omitted from the model prompt; only known tools and prior-step references are allowed. One replacement plan is permitted after failure, and a replacement cannot reuse prior IDs or reference unsuccessful outputs. Replanning doesn't guarantee semantic goal fulfillment; inspect the resulting plan and evidence. The configured model is not given credentials or direct tool access.
 
 ## 4. Real-world read-only research and API tools
 
@@ -137,7 +137,7 @@ flowchart LR
 - A transient error retries up to 3 attempts with exponential backoff. Permanent errors do not retry. In model mode a single recovery plan can replace queued steps and reference successful earlier outputs. All original steps remain in the audit trace.
 - A run's history survives restart; pending approvals persist; in-flight jobs become interrupted rather than being silently replayed. A new plan may not be semantically equivalent to the old one; review outputs.
 - Up to 8 steps per plan, one replan, bounded model and research response sizes. Local-only API with host/origin checks. No public deployment or multi-tenant authorization.
-- Default fixture support tools: record aggregation, local runbook search, simulated provider status, arithmetic. External adapters: approved JSON GET, HTML research, optional Chromium snapshot. Report tool produces an artifact from tool results.
+- Default fixture support tools: record aggregation with matched IDs and per-group averages, local runbook search, simulated provider status, arithmetic. External adapters: approved JSON GET, HTML research, optional Chromium snapshot. Report tool produces an artifact from tool results.
 
 ## API
 
@@ -158,7 +158,7 @@ python -m unittest discover -s tests -v
 python evaluate.py
 ```
 
-Build-time observed result: **21/21 automated tests and 8/8 offline functional evaluations passed.** The suite covers real local HTTP model protocol exchange with a scripted response, actual concurrent execution via a three-worker barrier, validated recovery, rejection, dependency and retry logic, persistence, bounded research checks and API integration. The standalone recovery demo was also exercised via actual local HTTP through plan, failure, replan, approval and download. See `examples/sample-recovery-run.json` and the report.
+Build-time observed result: **24/24 automated tests and 8/8 offline functional evaluations passed.** The suite covers real local HTTP model protocol exchange with a scripted response, actual concurrent execution via a three-worker barrier, validated recovery, rejection, dependency and retry logic, persistence, bounded research checks and API integration. The standalone recovery demo was also exercised via actual local HTTP through plan, failure, replan, approval and download. See `examples/sample-recovery-run.json` and the report.
 
 Results are not production benchmarks or live-model quality claims. JavaScript syntax and DOM IDs were checked. A browser smoke script is included but a real Chromium binary was not available to execute the UI or browser research adapter here. The separate hosted browser demo was exercised; the Python-backed v2 UI has not been browser-smoke-tested in this build environment.
 

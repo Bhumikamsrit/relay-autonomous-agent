@@ -11,6 +11,25 @@ class V2Tests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.engine=Engine(Path(self.tmp.name)/"test.db",retry_delay=.01)
     def tearDown(self):self.engine.close();self.tmp.cleanup()
+    def test_report_section_validation_precedes_execution(self):
+        with self.assertRaisesRegex(tools.ToolError,"Every report section"):
+            planner.check([planner.step("r","Report","write_report",{"title":"Report","sections":[{"title":"Wrong heading","content":"data"}]})])
+        with self.assertRaisesRegex(tools.ToolError,"Report sections"):
+            planner.check([planner.step("r","Report","write_report",{"title":"Report","sections":{"heading":"x","content":"y"}})])
+    def test_grouped_averages_and_matching_ids(self):
+        data=tools.execute("analyze_records",{"dataset":"tickets","group_by":"category","average":"minutes"},1)
+        self.assertEqual(data["group_averages"],{"Payments":37.5,"Settlements":20,"Refunds":28})
+        self.assertEqual(data["average"]["value"],30.75)
+        urgent=tools.execute("analyze_records",{"dataset":"tickets","filter":{"status":"open","priority":"P1"}},1)
+        self.assertEqual(urgent["record_ids"],["T-101","T-105"])
+        report=tools.execute("write_report",{"title":"Ticket analysis","sections":[{"heading":"Category averages","content":data},{"heading":"P1","content":urgent}]},1)
+        self.assertIn("| Payments | 4 | 37.5 |",report["markdown"])
+        self.assertIn("T-101, T-105",report["markdown"])
+    def test_invalid_static_tool_arguments_rejected(self):
+        with self.assertRaisesRegex(tools.ToolError,"Dataset must"):
+            planner.check([planner.step("a","Bad","analyze_records",{"dataset":"support_tickets"})])
+        with self.assertRaisesRegex(tools.ToolError,"Operands must"):
+            planner.check([planner.step("a","Bad","calculate",{"operation":"divide","a":"tickets","b":2})])
     def test_model_timeout_is_bounded(self):
         with patch.dict(os.environ,{"RELAY_MODEL_TIMEOUT":"120"}):
             self.assertEqual(planner.model_timeout(),120)

@@ -89,10 +89,21 @@ def plan(goal, mode, context=None, prior=(), reserved=()):
     parsed=urlparse(url)
     if parsed.username or parsed.password or not parsed.hostname or (parsed.scheme!="https" and not (parsed.scheme=="http" and parsed.hostname in ("127.0.0.1","localhost"))):
         raise ValueError("Model URL must use HTTPS or local HTTP")
+    available=dict(CATALOG)
+    for env_key, names in (("RELAY_PAGES",("read_page","browser_read")),("RELAY_ENDPOINTS",("fetch_endpoint",))):
+        try:
+            configured=json.loads(os.getenv(env_key,"{}"))
+        except ValueError: configured={}
+        if not isinstance(configured,dict) or not configured:
+            for name in names: available.pop(name,None)
     prompt=("Return a JSON object with key steps, containing 1–8 ordered objects with exactly id,title,tool,args. "
             "Use only the listed tools. Reference earlier outputs with an object like {\"$ref\":\"step_id.field\"}. "
-            "Do not invent tool results. For unsupported requests return {\"steps\":[]}. Available tools: "+json.dumps(CATALOG)
-            +" Fixture dataset fields: tickets=id,category,priority,minutes,status; incidents=id,service,severity,minutes. Services: gateway, worker.")
+            "Do not invent tool results. For unsupported requests return {\"steps\":[]}. Available tools: "+json.dumps(available)
+            +" Fixture dataset fields: tickets=id,category,priority,minutes,status; incidents=id,service,severity,minutes. Services: gateway, worker. "
+            "Built-in tickets and incidents are local; never fetch them externally. Use analyze_records with dataset tickets or incidents, filter object, group_by field name, and average minutes for grouped averages. "
+            "Calculate only accepts numeric operands, not datasets. For reports use exact keys title and sections; sections is an array, each object has exactly heading and content. Reference whole tool outputs using $ref with the exact ID, not interpolated strings. "
+            "Example (format only): "+json.dumps({"steps":[step("a","Analyze tickets","analyze_records",{"dataset":"tickets","group_by":"category","average":"minutes"}),report("Ticket briefing",[("By category",ref("a"))])]})+
+            ". Adapt to the actual goal; include all needed evidence, including runbook output, in the report.")
     for env_key in ("RELAY_PAGES","RELAY_ENDPOINTS"):
         try:
             aliases=json.loads(os.getenv(env_key,"{}"))
@@ -114,8 +125,17 @@ def plan(goal, mode, context=None, prior=(), reserved=()):
             if len(raw)>200000:raise ValueError("Model response too large")
             payload=json.loads(raw)
         result=json.loads(payload["choices"][0]["message"]["content"])
-        return check(result["steps"],prior,reserved)
-    except Exception as e: raise ValueError(f"Model planning failed ({type(e).__name__}); no new steps executed") from e
+        steps=check(result["steps"],prior,reserved)
+        for s in steps:
+            if s["tool"] not in available:
+                raise ValueError("Plan uses a tool that is not configured")
+        return steps
+    except (ValueError, KeyError) as e:
+        raise ValueError(f"Model planning failed ({type(e).__name__}); no new steps executed. Check the required tool schema and references.") from e
+    except Exception as e:
+        from .tools import ToolError
+        if isinstance(e,ToolError): raise ValueError(f"Model plan rejected: {e}; no new steps executed") from e
+        raise ValueError(f"Model planning failed ({type(e).__name__}); no new steps executed") from e
 
 def resolve(value, outputs):
     if isinstance(value,dict):

@@ -34,6 +34,31 @@ def validate(tool, args):
     if set(spec["required"]) - args.keys() or args.keys() - set(spec["required"] + spec["optional"]):
         raise ToolError(f"Invalid arguments for {tool}: required {spec['required']}, optional {spec['optional']}")
 
+    def is_ref(v):
+        return isinstance(v,dict) and set(v)=={"$ref"}
+    if tool=="analyze_records":
+        dataset=args["dataset"]
+        if not is_ref(dataset) and dataset not in ("tickets","incidents"):
+            raise ToolError("Dataset must be tickets or incidents")
+        if "average" in args and not is_ref(args["average"]) and args["average"]!="minutes":
+            raise ToolError("Average field must be minutes")
+        if "filter" in args and not isinstance(args["filter"],dict):
+            raise ToolError("Filter must be an object")
+    elif tool=="calculate":
+        if not is_ref(args["operation"]) and args["operation"] not in ("add","subtract","multiply","divide"):
+            raise ToolError("Unsupported arithmetic operation")
+        if any(not is_ref(args[k]) and type(args[k]) not in (int,float) for k in ("a","b")):
+            raise ToolError("Operands must be numbers or prior-output references")
+    elif tool=="write_report":
+        title, sections = args["title"], args["sections"]
+        if not is_ref(title) and (not isinstance(title,str) or not title.strip()):
+            raise ToolError("Report requires a nonempty title")
+        if not isinstance(sections,list) or not 1<=len(sections)<=12:
+            raise ToolError("Report sections must be a list of 1–12 objects")
+        for section in sections:
+            if not isinstance(section,dict) or set(section)!={"heading","content"} or not isinstance(section["heading"],str) or not section["heading"].strip():
+                raise ToolError("Every report section must contain exactly heading (nonempty text) and content (text, JSON or a prior-output reference)")
+
 def analyze(args):
     dataset = args["dataset"]
     if dataset not in ("tickets", "incidents"):
@@ -44,7 +69,7 @@ def analyze(args):
     if not isinstance(filter_, dict) or set(filter_) - fields:
         raise ToolError("Unknown filter field")
     rows = [r for r in rows if all(r.get(k) == v for k, v in filter_.items())]
-    out = {"dataset": dataset, "source": "synthetic demo fixtures", "count": len(rows)}
+    out = {"dataset": dataset, "source": "synthetic demo fixtures", "count": len(rows), "record_ids": [r["id"] for r in rows]}
     group = args.get("group_by")
     if group:
         if group not in fields: raise ToolError("Unknown grouping field")
@@ -58,6 +83,8 @@ def analyze(args):
         if average not in fields or any(not isinstance(r[average], (int,float)) for r in DATA[dataset]):
             raise ToolError("Average field must be numeric")
         out["average"] = {"field": average, "value": round(statistics.mean(r[average] for r in rows), 2) if rows else None}
+        if group:
+            out["group_averages"] = {k: round(statistics.mean(r[average] for r in rows if str(r[group])==k),2) for k in out["groups"]}
     return out
 
 def search(query):
@@ -105,9 +132,15 @@ def markdown_content(value):
         lines=[f"**Dataset:** {value['dataset']}",f"**Source:** {value.get('source','not specified')}",f"**Matching records:** {value['count']}"]
         if "average" in value:
             a=value["average"]; lines.append(f"**Average {a['field']}:** {a['value']}")
+        if "record_ids" in value:
+            lines.append("**Record IDs:** "+(", ".join(value["record_ids"]) or "None"))
         if "groups" in value:
-            lines.extend(["","| Group | Count |","| --- | ---: |"]+[f"| {k} | {v} |" for k,v in value["groups"].items()])
-        return "\n\n".join(lines[:3+("average" in value)]) + ("\n"+"\n".join(lines[3+("average" in value):]) if "groups" in value else "")
+            if "group_averages" in value:
+                table=["| Group | Count | Average "+value["average"]["field"]+" |","| --- | ---: | ---: |"]+[f"| {k} | {v} | {value['group_averages'][k]} |" for k,v in value["groups"].items()]
+            else:
+                table=["| Group | Count |","| --- | ---: |"]+[f"| {k} | {v} |" for k,v in value["groups"].items()]
+            lines.append("\n".join(table))
+        return "\n\n".join(lines)
     if isinstance(value,dict) and "matches" in value:
         lines=[f"**Query:** {value['query']}",f"**Source:** {value.get('source','not specified')}"]
         for d in value["matches"]:
