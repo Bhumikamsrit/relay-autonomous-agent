@@ -1,0 +1,63 @@
+{
+  "scope": "Synthetic fixture-based functional evaluation; not a model-quality or production benchmark.",
+  "passed": 8,
+  "total": 8,
+  "cases": [
+    {
+      "case": "support report",
+      "passed": true,
+      "observed_status": "completed",
+      "attempts": 4,
+      "retry_events": 0
+    },
+    {
+      "case": "incident recovery",
+      "passed": true,
+      "observed_status": "completed",
+      "attempts": 5,
+      "retry_events": 1
+    },
+    {
+      "case": "approval rejection",
+      "passed": true,
+      "observed_status": "rejected",
+      "attempts": 3,
+      "retry_events": 0
+    },
+    {
+      "case": "arithmetic",
+      "passed": true,
+      "observed_status": "completed",
+      "attempts": 1,
+      "retry_events": 0
+    },
+    {
+      "case": "permanent failure",
+      "passed": true,
+      "observed_status": "failed",
+      "attempts": 1,
+      "retry_events": 0
+    },
+    {
+      "case": "unsupported intent",
+      "passed": true,
+      "observed_status": "failed",
+      "attempts": 0,
+      "retry_events": 0
+    },
+    {
+      "case": "parallel dependency execution",
+      "passed": true,
+      "observed_status": "completed",
+      "attempts": 4,
+      "retry_events": 0
+    },
+    {
+      "case": "knowledge retrieval",
+      "passed": true,
+      "observed_status": "completed",
+      "attempts": 1,
+      "retry_events": 0
+    }
+  ]
+}

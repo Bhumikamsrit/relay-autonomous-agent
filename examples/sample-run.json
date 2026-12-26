@@ -1,0 +1,271 @@
+{
+  "id": "54d5e455d056",
+  "goal": "Investigate gateway incident and prepare a briefing",
+  "mode": "offline",
+  "created_at": "2026-12-26T05:48:56.441+00:00",
+  "status": "completed",
+  "steps": [
+    {
+      "id": "status",
+      "title": "Check gateway status",
+      "tool": "provider_status",
+      "args": {
+        "service": "gateway"
+      },
+      "dependencies": [],
+      "status": "completed",
+      "attempts": 2,
+      "output": {
+        "service": "gateway",
+        "state": "degraded",
+        "http_5xx_percent": 4.2,
+        "advisory": "Investigate dependencies; fixture only",
+        "source": "synthetic fixture"
+      },
+      "error": null,
+      "approved": false,
+      "requires_approval": false
+    },
+    {
+      "id": "history",
+      "title": "Analyze incident history",
+      "tool": "analyze_records",
+      "args": {
+        "dataset": "incidents",
+        "group_by": "service",
+        "average": "minutes"
+      },
+      "dependencies": [],
+      "status": "completed",
+      "attempts": 1,
+      "output": {
+        "dataset": "incidents",
+        "source": "synthetic demo fixtures",
+        "count": 4,
+        "groups": {
+          "gateway": 3,
+          "worker": 1
+        },
+        "average": {
+          "field": "minutes",
+          "value": 30
+        }
+      },
+      "error": null,
+      "approved": false,
+      "requires_approval": false
+    },
+    {
+      "id": "guidance",
+      "title": "Find escalation guidance",
+      "tool": "search_docs",
+      "args": {
+        "query": "gateway degradation"
+      },
+      "dependencies": [],
+      "status": "completed",
+      "attempts": 1,
+      "output": {
+        "query": "gateway degradation",
+        "matches": [
+          {
+            "id": "RB-01",
+            "title": "Gateway degradation",
+            "body": "Check dependency health, recent releases and error rates. If upstream 503 persists, use capped backoff and escalate to the service owner. Do not retry permanent authentication errors."
+          }
+        ],
+        "source": "bundled example runbooks"
+      },
+      "error": null,
+      "approved": false,
+      "requires_approval": false
+    },
+    {
+      "id": "report",
+      "title": "Create Markdown report",
+      "tool": "write_report",
+      "args": {
+        "title": "Gateway incident briefing",
+        "sections": [
+          {
+            "heading": "Provider status",
+            "content": {
+              "$ref": "status"
+            }
+          },
+          {
+            "heading": "Incident history",
+            "content": {
+              "$ref": "history"
+            }
+          },
+          {
+            "heading": "Runbook guidance",
+            "content": {
+              "$ref": "guidance"
+            }
+          }
+        ]
+      },
+      "dependencies": [
+        "guidance",
+        "history",
+        "status"
+      ],
+      "status": "completed",
+      "attempts": 1,
+      "output": {
+        "title": "Gateway incident briefing",
+        "markdown": "# Gateway incident briefing\n\n## Provider status\n\n**Service:** gateway\n\n**State:** degraded\n\n**HTTP 5xx rate:** 4.2%\n\n**Advisory:** Investigate dependencies; fixture only\n\n**Source:** synthetic fixture\n\n## Incident history\n\n**Dataset:** incidents\n\n**Source:** synthetic demo fixtures\n\n**Matching records:** 4\n\n**Average minutes:** 30\n\n| Group | Count |\n| --- | ---: |\n| gateway | 3 |\n| worker | 1 |\n\n## Runbook guidance\n\n**Query:** gateway degradation\n\n**Source:** bundled example runbooks\n\n### Gateway degradation (RB-01)\n\nCheck dependency health, recent releases and error rates. If upstream 503 persists, use capped backoff and escalate to the service owner. Do not retry permanent authentication errors.\n\n"
+      },
+      "error": null,
+      "approved": true,
+      "requires_approval": true,
+      "resolved_args": {
+        "title": "Gateway incident briefing",
+        "sections": [
+          {
+            "heading": "Provider status",
+            "content": {
+              "service": "gateway",
+              "state": "degraded",
+              "http_5xx_percent": 4.2,
+              "advisory": "Investigate dependencies; fixture only",
+              "source": "synthetic fixture"
+            }
+          },
+          {
+            "heading": "Incident history",
+            "content": {
+              "dataset": "incidents",
+              "source": "synthetic demo fixtures",
+              "count": 4,
+              "groups": {
+                "gateway": 3,
+                "worker": 1
+              },
+              "average": {
+                "field": "minutes",
+                "value": 30
+              }
+            }
+          },
+          {
+            "heading": "Runbook guidance",
+            "content": {
+              "query": "gateway degradation",
+              "matches": [
+                {
+                  "id": "RB-01",
+                  "title": "Gateway degradation",
+                  "body": "Check dependency health, recent releases and error rates. If upstream 503 persists, use capped backoff and escalate to the service owner. Do not retry permanent authentication errors."
+                }
+              ],
+              "source": "bundled example runbooks"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-12-26T05:48:56.441+00:00",
+      "kind": "info",
+      "message": "Task accepted",
+      "step_id": null
+    },
+    {
+      "at": "2026-12-26T05:48:56.442+00:00",
+      "kind": "info",
+      "message": "Validated 4-step plan (offline)",
+      "step_id": null
+    },
+    {
+      "at": "2026-12-26T05:48:56.442+00:00",
+      "kind": "parallel",
+      "message": "Running 3 independent steps in parallel",
+      "step_id": null
+    },
+    {
+      "at": "2026-12-26T05:48:56.443+00:00",
+      "kind": "tool",
+      "message": "provider_status \u00b7 attempt 1",
+      "step_id": "status"
+    },
+    {
+      "at": "2026-12-26T05:48:56.443+00:00",
+      "kind": "tool",
+      "message": "analyze_records \u00b7 attempt 1",
+      "step_id": "history"
+    },
+    {
+      "at": "2026-12-26T05:48:56.443+00:00",
+      "kind": "retry",
+      "message": "Simulated upstream HTTP 503; retry in 0.01s",
+      "step_id": "status"
+    },
+    {
+      "at": "2026-12-26T05:48:56.444+00:00",
+      "kind": "tool",
+      "message": "search_docs \u00b7 attempt 1",
+      "step_id": "guidance"
+    },
+    {
+      "at": "2026-12-26T05:48:56.444+00:00",
+      "kind": "success",
+      "message": "Completed: Analyze incident history",
+      "step_id": "history"
+    },
+    {
+      "at": "2026-12-26T05:48:56.444+00:00",
+      "kind": "success",
+      "message": "Completed: Find escalation guidance",
+      "step_id": "guidance"
+    },
+    {
+      "at": "2026-12-26T05:48:56.454+00:00",
+      "kind": "tool",
+      "message": "provider_status \u00b7 attempt 2",
+      "step_id": "status"
+    },
+    {
+      "at": "2026-12-26T05:48:56.454+00:00",
+      "kind": "success",
+      "message": "Completed: Check gateway status",
+      "step_id": "status"
+    },
+    {
+      "at": "2026-12-26T05:48:56.454+00:00",
+      "kind": "approval",
+      "message": "Approval required: Create Markdown report",
+      "step_id": "report"
+    },
+    {
+      "at": "2026-12-26T05:48:56.463+00:00",
+      "kind": "approval",
+      "message": "Approved by user",
+      "step_id": "report"
+    },
+    {
+      "at": "2026-12-26T05:48:56.464+00:00",
+      "kind": "tool",
+      "message": "write_report \u00b7 attempt 1",
+      "step_id": "report"
+    },
+    {
+      "at": "2026-12-26T05:48:56.464+00:00",
+      "kind": "success",
+      "message": "Completed: Create Markdown report",
+      "step_id": "report"
+    },
+    {
+      "at": "2026-12-26T05:48:56.464+00:00",
+      "kind": "success",
+      "message": "Execution plan completed",
+      "step_id": null
+    }
+  ],
+  "error": null,
+  "replans": 0
+}

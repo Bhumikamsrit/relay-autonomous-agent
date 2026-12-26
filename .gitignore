@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*.db
+*.db-*
+.env
+.venv/
+docs/workspace.png
+docs/approval.png
+docs/completed.png
+docs/mobile.png

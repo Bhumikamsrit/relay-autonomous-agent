@@ -1,0 +1,24 @@
+{
+  "tickets": [
+    {"id":"T-101","category":"Payments","priority":"P1","minutes":42,"status":"open"},
+    {"id":"T-102","category":"Settlements","priority":"P2","minutes":28,"status":"closed"},
+    {"id":"T-103","category":"Payments","priority":"P2","minutes":18,"status":"closed"},
+    {"id":"T-104","category":"Refunds","priority":"P2","minutes":36,"status":"open"},
+    {"id":"T-105","category":"Payments","priority":"P1","minutes":65,"status":"open"},
+    {"id":"T-106","category":"Settlements","priority":"P3","minutes":12,"status":"closed"},
+    {"id":"T-107","category":"Refunds","priority":"P3","minutes":20,"status":"closed"},
+    {"id":"T-108","category":"Payments","priority":"P2","minutes":25,"status":"closed"}
+  ],
+  "incidents": [
+    {"id":"I-201","service":"gateway","severity":"high","minutes":32},
+    {"id":"I-202","service":"gateway","severity":"medium","minutes":15},
+    {"id":"I-203","service":"worker","severity":"high","minutes":48},
+    {"id":"I-204","service":"gateway","severity":"high","minutes":25}
+  ],
+  "docs": [
+    {"id":"RB-01","title":"Gateway degradation","body":"Check dependency health, recent releases and error rates. If upstream 503 persists, use capped backoff and escalate to the service owner. Do not retry permanent authentication errors."},
+    {"id":"RB-02","title":"Payment support triage","body":"Prioritize P1 payment tickets, check transaction identifiers and reconcile settlement status. Escalate repeated failures; never expose customer secrets."},
+    {"id":"RB-03","title":"Refund follow-up","body":"Verify source payment, refund state and provider reference before responding. Document unresolved exceptions."}
+  ],
+  "status":{"gateway":{"state":"degraded","http_5xx_percent":4.2,"advisory":"Investigate dependencies; fixture only"},"worker":{"state":"healthy","http_5xx_percent":0.1,"advisory":"No active issue in fixture"}}
+}
